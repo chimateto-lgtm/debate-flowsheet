@@ -142,6 +142,7 @@ body.top-hidden .top{display:none}
 .ch-t b{font-size:14px}
 .ch-t small{font-size:10.5px;color:var(--muted)}
 .colhead.aff .ch-t b{color:var(--aff-ink)} .colhead.neg .ch-t b{color:var(--neg-ink)}
+.ch-now.ch-also{background:none;color:var(--ink);border:1px solid var(--ink)}
 .ch-now{font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;background:var(--ink);color:var(--surface);margin-left:2px}
 .ch-add{border:1px solid var(--line);background:var(--surface);border-radius:5px;width:22px;height:22px;padding:0;font-size:15px;line-height:1}
 .ch-add:hover{border-color:var(--line-strong)}
@@ -185,6 +186,9 @@ button.late{font:inherit;font-size:10px;font-weight:700;cursor:pointer}
 .links{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .lnk{font-family:var(--font-mono);font-size:10.5px;border:1px dashed var(--line-strong);border-radius:3px;background:none;padding:0 5px;color:var(--muted)}
 .lnk:hover{color:var(--ink)}
+.lnk.lnk-off{color:var(--muted);border-color:var(--line-strong)}
+.lnk-lx{font-family:var(--font-body);color:var(--late-ink)}
+.lnk.lnk-late{border-color:var(--late-ink);color:var(--late-ink);background:var(--late-bg)}
 .lnk-x{display:none;font-size:10px;border:0;background:none;color:var(--muted);padding:0 2px}
 .card.sel .lnk-x{display:inline}
 .acts{display:none;position:absolute;left:-1px;top:calc(100% + 2px);z-index:8;flex-wrap:wrap;gap:2px;padding:3px;background:var(--surface);border:1px solid var(--line-strong);border-radius:5px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
@@ -281,6 +285,7 @@ button.late{font:inherit;font-size:10px;font-weight:700;cursor:pointer}
 .kkeys{font-size:12px;color:var(--muted);line-height:1.9}
 .kdesc{font-size:12.5px;line-height:1.55;max-width:60ch}
 .kplus{margin:0 2px;color:var(--muted);font-size:10px}
+.klead{background:var(--surface-2);border-left:3px solid var(--ink);padding:6px 10px;margin:0 0 6px;border-radius:0 4px 4px 0}
 .hlist{margin:0 0 8px;padding-left:1.2em;font-size:12.5px;line-height:1.7}
 .steps{margin:0;padding-left:1.4em;font-size:12.5px;line-height:1.8}
 .steps li{padding-left:2px}
@@ -290,6 +295,25 @@ button.late{font:inherit;font-size:10px;font-weight:700;cursor:pointer}
 .rulecard{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:6px 0}
 .rulecard p,.hp{margin:0;font-size:12.5px;line-height:1.6;max-width:62ch}
 @media (max-width:560px){.krow{grid-template-columns:1fr}}
+
+.sa-hero{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.sa-head{display:flex;gap:16px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.sa-head h3{font-size:15px;margin:0 0 2px}
+.sa-keys{display:flex;align-items:center;gap:4px}
+.arrows{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:26px 26px;gap:3px}
+.arrows2{display:grid;grid-template-columns:30px;grid-template-rows:26px 26px;gap:3px}
+.arrows .a-up{grid-area:1/2}.arrows .a-lt{grid-area:2/1}.arrows .a-dn{grid-area:2/2}.arrows .a-rt{grid-area:2/3}
+kbd.big{font-size:12px;display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;color:var(--ink)}
+kbd.big.wide{min-width:54px}
+.satable{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5;background:var(--surface)}
+.satable th,.satable td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.satable thead th{background:var(--surface-2);font-size:12px;color:var(--muted);font-weight:700}
+.satable tbody th{white-space:nowrap;font-weight:700;width:9.5em}
+.uibtn{display:inline-block;border:1px solid var(--line-strong);border-radius:5px;padding:0 6px;font-size:11.5px;line-height:1.6;background:var(--surface);color:var(--ink);white-space:nowrap}
+.kmore{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.kmore summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--muted);padding:6px 0}
+.kmore[open] summary{color:var(--ink)}
+@media (max-width:560px){.satable tbody th{white-space:normal;width:auto}}
 @media (prefers-reduced-motion: reduce){#toast{transition:none}}
 </style>
 </head>
@@ -442,6 +466,20 @@ function writeSp(r){
   for(let k=i-1;k>=0;k--)if(L[k].type!=='cx')return L[k].key;
   return r.cur;
 }
+/* 2立以降の立論か（同じ側の立論がそれより前にある）。2立は立論の追加と反駁の両方ができる */
+function isLaterConst(r,key){
+  const L=r.speeches;const i=L.findIndex(x=>x.key===key);const s=L[i];
+  return !!(s&&s.type==='const'&&L.slice(0,i).some(x=>x.type==='const'&&x.side===s.side));
+}
+/* そのスピーチで反駁を書けるか（反駁、または2立以降の立論） */
+function allowsReb(r,key){const s=r.speeches.find(x=>x.key===key);return !!s&&(s.type==='reb'||isLaterConst(r,key));}
+/* いま書き込める列：書き込み先のスピーチ。2立以降の立論の間は、同じ側のそれより前の立論（1立）も自由に追加・編集できる */
+function writableSps(r){
+  r=r||R();const ws=writeSp(r);const set=new Set([ws]);
+  if(isLaterConst(r,ws)){const L=r.speeches;const i=L.findIndex(x=>x.key===ws);const side=L[i].side;L.slice(0,i).forEach(x=>{if(x.type==='const'&&x.side===side)set.add(x.key);});}
+  return set;
+}
+function isWritable(sp,r){return writableSps(r).has(sp);}
 function R(){let r=S.rounds.find(x=>x.id===S.curId);if(!r){r=S.rounds[0];S.curId=r?r.id:null;}return r;}
 function spBy(r){const m={};r.speeches.forEach((s,i)=>{m[s.key]=Object.assign({i},s);});return m;}
 function card(id){const r=R();return r&&r.cards.find(c=>c.id===id);}
@@ -484,7 +522,7 @@ function normRound(r){
   if(!r.speeches.length) r.speeches=PRESETS.std.speeches();
   const keys=new Set(r.speeches.map(s=>s.key));
   const ids=new Set();
-  r.cards=r.cards.filter(c=>c&&c.id&&!ids.has(String(c.id))&&ids.add(String(c.id))).map(c=>({id:String(c.id),sp:keys.has(c.sp)?c.sp:r.speeches[0].key,parent:c.parent?String(c.parent):null,text:String(c.text??''),order:Number.isFinite(+c.order)?+c.order:0,star:!!c.star,waive:!!c.waive,links:Array.isArray(c.links)?c.links.map(String).filter(x=>ids.has(x)||true):[],...(c.kind==='sq'?{kind:'sq'}:{}),...(c.lateOff?{lateOff:true}:{})}));
+  r.cards=r.cards.filter(c=>c&&c.id&&!ids.has(String(c.id))&&ids.add(String(c.id))).map(c=>({id:String(c.id),sp:keys.has(c.sp)?c.sp:r.speeches[0].key,parent:c.parent?String(c.parent):null,text:String(c.text??''),order:Number.isFinite(+c.order)?+c.order:0,star:!!c.star,waive:false,links:Array.isArray(c.links)?c.links.map(String).filter(x=>ids.has(x)||true):[],...(c.kind==='sq'?{kind:'sq'}:{}),...(c.lateOff?{lateOff:true}:{}),...(Array.isArray(c.linkLateOff)&&c.linkLateOff.length?{linkLateOff:c.linkLateOff.map(String)}:{})}));
   const by=new Map(r.cards.map(c=>[c.id,c]));
   for(const c of r.cards){
     if(c.parent&&!by.has(c.parent)){c.parent=null;continue;}
@@ -571,8 +609,12 @@ function analyze(r){
   const count={};r.speeches.forEach(s=>count[s.key]=0);r.cards.forEach(c=>count[c.sp]++);
   const curI=sb[r.cur]?sb[r.cur].i:0;
   // 「答えた」の判定：side 側が beforeI より前のスピーチ（質疑を除く）で、そのカード・同じ列の上位／下位に答えているか。レイトの反論は答えに数えない
-  const late=new Set(),lateOff=new Set();
-  const dAns=(c,side,beforeI)=>(kids.get(c.id)||[]).some(k=>{const ks=sb[k.sp];return ks.side===side&&ks.type!=='cx'&&ks.i<beforeI&&!late.has(k.id);});
+  const late=new Set(),lateOff=new Set(),lateLinks=new Set(),lateLinksOff=new Set();
+  // クロスアプライも「答えた」に数える（当てはめ元のカードから当てはめ先への答え）
+  const linkedBy=new Map();
+  for(const c of r.cards)for(const l of c.links||[]){if(!byId.has(l))continue;if(!linkedBy.has(l))linkedBy.set(l,[]);linkedBy.get(l).push(c);}
+  const dAns=(c,side,beforeI)=>(kids.get(c.id)||[]).some(k=>{const ks=sb[k.sp];return ks.side===side&&ks.type!=='cx'&&ks.i<beforeI&&!late.has(k.id);})
+    ||(linkedBy.get(c.id)||[]).some(f=>{const fs=sb[f.sp];return fs.side===side&&fs.type!=='cx'&&fs.i<beforeI&&fs.i>sb[c.sp].i&&!lateLinks.has(f.id+'>'+c.id);});
   const anyAns=(c,side,beforeI)=>{
     if(dAns(c,side,beforeI))return true;
     const down=(x,d)=>d<40&&(kids.get(x.id)||[]).some(k=>k.sp===x.sp&&(dAns(k,side,beforeI)||down(k,d+1)));
@@ -587,9 +629,9 @@ function analyze(r){
   //  反論先（または延長する自分の論点）とその同じ列の上位・下位について、そこにつながる相手側の議論
   //  （直接の反論だけでなく、その延長・再反論まで流れ全体）のうち、答える機会のあった反駁で答えていないものが
   //  一つでもあれば、ここで答えるのはレイト。相手が一度も反論していない論点を「残る」と延長するのはレイトではない
-  for(const c of replyCards){
+  const judgeReply=c=>{
     const cs=sb[c.sp],p=byId.get(c.parent),ps=sb[p.sp];
-    if(cs.type!=='reb'||ps.type==='cx')continue;
+    if(cs.type!=='reb'||ps.type==='cx')return;
     const fam=new Set([p.id]);
     let x=p,g=0;while(x.parent&&byId.has(x.parent)&&g++<40){const q=byId.get(x.parent);if(q.sp!==x.sp)break;fam.add(q.id);x=q;}
     const down=y=>{for(const k of kids.get(y.id)||[])if(k.sp===y.sp&&!fam.has(k.id)){fam.add(k.id);down(k);}};down(p);
@@ -615,7 +657,19 @@ function analyze(r){
       if(missedA&&!anyAns(a,cs.side,cs.i)){isLate=true;break;}
     }
     if(isLate){if(c.lateOff)lateOff.add(c.id);else late.add(c.id);}
-  }
+  };
+  // クロスアプライのレイト：当てはめ先の相手の議論に、答える機会のあった反駁で答えず、後の反駁で初めて当てはめたもの
+  const judgeLinks=c=>{
+    const cs=sb[c.sp];if(cs.type==='cx')return;
+    for(const l of c.links||[]){
+      const t=byId.get(l);if(!t)continue;const ts=sb[t.sp];
+      if(ts.side===cs.side||ts.type==='cx'||ts.i>=cs.i||cs.type!=='reb')continue;
+      const missedL=r.speeches.slice(ts.i+1,cs.i).some(sx=>sx.side===cs.side&&sx.type==='reb');
+      if(missedL&&!anyAns(t,cs.side,cs.i)){if((c.linkLateOff||[]).includes(l))lateLinksOff.add(c.id+'>'+l);else lateLinks.add(c.id+'>'+l);}
+    }
+  };
+  const judged=r.cards.filter(c=>(c.parent&&byId.has(c.parent)&&byId.get(c.parent).sp!==c.sp)||(c.links&&c.links.length)).sort((a,b)=>sb[a.sp].i-sb[b.sp].i);
+  for(const c of judged){if(c.parent&&byId.has(c.parent)&&byId.get(c.parent).sp!==c.sp)judgeReply(c);judgeLinks(c);}
   const otherSide=c=>sb[c.sp].side==='aff'?'neg':'aff';
   const sqSet=new Set();
   const addSq=c=>{if(sqSet.has(c.id))return;sqSet.add(c.id);for(const k of kids.get(c.id)||[])if(k.sp===c.sp)addSq(k);};
@@ -631,7 +685,7 @@ function analyze(r){
       drops.add(c.id);
     }
   }
-  return {sb,byId,kids,roots,tags,kinds,atk,depth,vis,colOf,pos,bands,rows:next,drops,count,sqSet,late,lateOff};
+  return {sb,byId,kids,roots,tags,kinds,atk,depth,vis,colOf,pos,bands,rows:next,drops,count,sqSet,late,lateOff,lateLinks,lateLinksOff};
 }
 
 /* ================= 描画 ================= */
@@ -672,19 +726,20 @@ function cardHTML(r,c,st){
   }
   const SHOW_KIND={'反論':1,'再反論':1,'延長':1,'新論点':1,'現状分析':1};
   const links=(c.links||[]).filter(l=>st.byId.has(l));
-  const lk=links.length?`<div class="links">${links.map(l=>`<span><button class="lnk" data-act="goto" data-id="${l}" title="クロスアプライ先へ移動">⇢ ${esc(st.tags.get(l))}</button><button class="lnk-x" data-act="unlink" data-t="${l}" aria-label="このリンクを外す">×</button></span>`).join('')}</div>`:'';
+  const lk=links.length?`<div class="links">${links.map(l=>{
+    const key=c.id+'>'+l,isL=st.lateLinks.has(key),isOff=st.lateLinksOff.has(key);
+    const tip=isL?'レイト：答える機会のあった反駁で答えなかった議論への、遅いクロスアプライ（答えに数えない）。':isOff?'レイトの判定を取り消し済み（答えに数える）。':'';
+    return `<span class="lnkw"><button class="lnk${isL?' lnk-late':''}${isOff?' lnk-off':''}" data-act="goto" data-id="${l}" title="${tip}クロスアプライ先へ移動">⇢ ${esc(st.tags.get(l))}${isL?' レイト':''}${isOff?' <s>レイト</s>':''}</button>${isL?`<button class="lnk-x lnk-lx" data-act="linklateoff" data-t="${l}" title="審査員が認めたときに、このクロスアプライのレイトの判定を取り消す">× 取り消す</button>`:''}${isOff?`<button class="lnk-x lnk-lx" data-act="linklateoff" data-t="${l}" title="取り消したレイトの判定を元に戻す">↺ 戻す</button>`:''}<button class="lnk-x" data-act="unlink" data-t="${l}" aria-label="このクロスアプライを外す" title="このクロスアプライを外す">外す</button></span>`;}).join('')}</div>`:'';
   const body=ui.edit===c.id?`<textarea class="ed" id="ed-${c.id}" rows="1" aria-label="${esc(tag)} の内容" spellcheck="false">${esc(c.text)}</textarea>`
     :`<div class="tx">${!c.text?'<span class="ph">（空）</span>':!c.parent?leadHTML(c.text):esc(c.text)}</div>`;
   const isRootish=!c.parent||(parent&&parent.sp===c.sp);
-  const cls=['card',side,s.type==='cx'?'cx':'',!c.parent?'root':'',c.waive?'waive':'',ui.edit===c.id?'editing':'',st.late.has(c.id)?'is-late':'',ui.edit===c.id&&c.sp!==writeSp(r)?'fixing':''].join(' ');
+  const cls=['card',side,s.type==='cx'?'cx':'',!c.parent?'root':'',c.waive?'waive':'',ui.edit===c.id?'editing':'',st.late.has(c.id)?'is-late':'',ui.edit===c.id&&!isWritable(c.sp,r)?'fixing':''].join(' ');
   // 操作ボタンは選択中のカードにマウスを乗せたときだけ、カードの下に重ねて出す（レイアウトを動かさない）
   const acts=`<div class="acts" role="toolbar" aria-label="カードの操作">
-    <button data-act="reply" title="現在のスピーチで反論する (R)">反論</button>
     <button data-act="sub" title="同じスピーチ内の下位論点を追加 (S)">下位</button>
     <button data-act="link" title="別の論点にも適用＝クロスアプライ (L)">リンク</button>
     <button data-act="reparent" title="反論先を付け替える (P)">付替</button>
     <button data-act="star" aria-pressed="${c.star}" title="重要マーク (*)">${c.star?'★解除':'★'}</button>
-    <button data-act="waive" aria-pressed="${c.waive}" title="${c.waive?'放棄を取り消す':'譲歩・放棄した論点として薄く表示'} (X)">${c.waive?'放棄取消':'放棄'}</button>
     ${st.late.has(c.id)?'<button data-act="lateoff" title="審査員がレイトを認めなかったときに、レイトの判定を取り消す">レイト取消</button>':''}${st.lateOff.has(c.id)?'<button data-act="lateoff" title="取り消したレイトの判定を元に戻す">レイトに戻す</button>':''}
     <button data-act="del" class="del" title="削除 (Shift+Delete)">削除</button></div>`;
   void isRootish;
@@ -704,17 +759,17 @@ function renderGrid(){
   st.vis.forEach((s,i)=>{h+=`<div class="colwash ${s.side} ${s.type==='cx'?'cx':''} ${s.key===writeSp(r)?'cur':''}" style="grid-column:${i+1};grid-row:1 / ${lastRow}"></div>`;});
   st.bands.forEach((b,i)=>{h+=`<div class="band ${i%2?'odd':''}" style="grid-column:1 / -1;grid-row:${b.start+2} / ${b.end+3}"></div>`;});
   st.vis.forEach((s,i)=>{
-    const cur=s.key===writeSp(r);const viaCx=cur&&r.cur!==s.key;
+    const cur=s.key===writeSp(r);const viaCx=cur&&r.cur!==s.key;const extraW=!cur&&isWritable(s.key,r);
     h+=`<div class="colhead ${s.side} ${cur?'cur':''}" style="grid-column:${i+1};grid-row:1">
       <button class="ch-set" data-act="setcur" data-sp="${esc(s.key)}" title="${esc(s.name)}（${s.min}分）を現在のスピーチにする">
         <span class="sb ${s.side}">${SIDE_CH[s.side]}</span>
-        <span class="ch-t"><b>${esc(s.short)}</b><small>${s.min}分</small>${cur?(viaCx?'<span class="ch-now" title="質疑の時間中は、この立論にメモします">質疑中</span>':'<span class="ch-now">現在</span>'):''}</span>
+        <span class="ch-t"><b>${esc(s.short)}</b><small>${s.min}分</small>${cur?(viaCx?'<span class="ch-now" title="質疑の時間中は、この立論にメモします">質疑中</span>':'<span class="ch-now">現在</span>'):''}${extraW?'<span class="ch-now ch-also" title="2立の間は、この立論にも論点を追加・編集できます">追加可</span>':''}</span>
       </button>
       ${cur?`<button class="ch-add" data-act="addroot" data-sp="${esc(s.key)}" aria-label="${esc(s.name)}に${s.type==='reb'?'反駁':'新しい論点'}を追加" title="${s.type==='reb'?'反駁を追加（反駁先を選ぶ）':'新しい論点を追加'}">＋</button>`:''}</div>`;
   });
   for(const c of r.cards){if(st.pos.has(c.id))h+=cardHTML(r,c,st);}
   if(!r.cards.length){
-    h+=`<div class="empty-hint" style="grid-row:2"><b>まだカードがありません。</b><br><kbd>；</kbd> か <kbd>＋</kbd>（列見出しの「＋」でも可）で、現在のスピーチに論点を追加します。<br>カードを選んで <kbd>R</kbd> を押すと、現在のスピーチにその論点への反論が入ります。<br>入力中は <kbd>Enter</kbd> で改行、<kbd>Esc</kbd> で確定、<kbd>Tab</kbd> で下位論点にします。</div>`;
+    h+=`<div class="empty-hint" style="grid-row:2"><b>まだカードがありません。</b><br><kbd>Shift</kbd>＋<kbd>↓</kbd>（または <kbd>＋</kbd>）で、現在のスピーチに書き始めます。<br>反駁では一番上の論点への反駁から始まり、<kbd>Shift</kbd>＋<kbd>↑↓</kbd> で反駁先を変えます。<br>書いている途中は <kbd>Enter</kbd> で改行、<kbd>Esc</kbd> で書き終えます。</div>`;
   }
   h+=`<div style="grid-column:1;grid-row:${lastRow};height:1px"></div>`;
   rendering=true;grid.innerHTML=h;rendering=false;
@@ -797,9 +852,9 @@ function drawWires(rel){
 function renderHint(){
   const h=$('#hint');
   const ce=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl';
-  if(ui.edit)h.innerHTML=`<kbd>Enter</kbd> 改行　<kbd>Esc</kbd> 確定　${isReplyCard(card(ui.edit))?'<kbd>Shift+矢印</kbd> 反駁先を変える':'<kbd>Shift+↑↓</kbd> 上下へ・追加'}　<kbd>${ce}+Enter</kbd> 次のカード　<kbd>Tab</kbd> 下位へ　<kbd>Shift+Delete</kbd> 削除　<kbd>?</kbd> 一覧`;
-  else if(ui.sel)h.innerHTML='<kbd>R</kbd> 反論　<kbd>S</kbd> 下位　<kbd>Enter</kbd> 編集　<kbd>Shift+矢印</kbd> 移動　<kbd>L</kbd> リンク　<kbd>P</kbd> 付替　<kbd>Shift+Delete</kbd> 削除　<kbd>?</kbd> 一覧';
-  else h.innerHTML='<kbd>＋</kbd><kbd>；</kbd> / <kbd>Shift+矢印</kbd> 書き始める　<kbd>Shift+G</kbd> 現状分析　<kbd>[</kbd><kbd>]</kbd> スピーチ切替　<kbd>D</kbd> 次の未反論　<kbd>?</kbd> 一覧';
+  if(ui.edit)h.innerHTML=`<kbd>Enter</kbd> 改行　<kbd>Esc</kbd> 書き終える（L・S などはこの後）　${isReplyCard(card(ui.edit))?'<kbd>Shift+↑↓</kbd> 反駁先を変える':'<kbd>Shift+↑↓</kbd> 上下へ・追加'}　<kbd>${ce}+Enter</kbd> 次のカード　<kbd>Tab</kbd> 下位へ　<kbd>Shift+Delete</kbd> 削除　<kbd>?</kbd> 一覧`;
+  else if(ui.sel)h.innerHTML='<kbd>S</kbd> 下位　<kbd>Enter</kbd> 編集　<kbd>Shift+↑↓</kbd> 移動　<kbd>L</kbd> リンク　<kbd>P</kbd> 付替　<kbd>Shift+Delete</kbd> 削除　<kbd>?</kbd> 一覧';
+  else h.innerHTML='<kbd>Shift+↓</kbd> / <kbd>＋</kbd> 書き始める　<kbd>Shift+G</kbd> 現状分析　<kbd>[</kbd><kbd>]</kbd> スピーチ切替　<kbd>D</kbd> 次の未反論　<kbd>?</kbd> 一覧';
   const m=$('#mode');
   if(ui.mode){
     m.classList.add('on');
@@ -855,7 +910,7 @@ function redo(){if(ui.edit)commitEdit({silent:true});const r=R();const h=H(r);if
 function createCard({sp,parent=null,after=null,kind=null}){
   const r=R();
   const s=r.speeches.find(x=>x.key===sp);if(!s)return;
-  if(sp!==writeSp(r)){const cs=r.speeches.find(x=>x.key===writeSp(r));toast(`新しいカードは現在のスピーチ（${cs?cs.short:''}）にだけ追加できます`);return;}
+  if(!isWritable(sp,r)){const cs=r.speeches.find(x=>x.key===writeSp(r));toast(`新しいカードは現在のスピーチ（${cs?cs.short:''}）にだけ追加できます`);return;}
   if(ui.mode)cancelMode();
   if(s.type==='cx'&&!r.cxMemo){toast('この試合では質疑をメモしない設定です（「表示」または「試合設定」で変更できます）');return;}
   const before=snapCards(r);
@@ -871,7 +926,7 @@ function createCard({sp,parent=null,after=null,kind=null}){
 }
 function startEdit(id,opts){const r=R();if(!card(id))return;if(ui.edit===id)return;if(ui.edit)commitEdit({silent:true});ui.sel=id;ui.edit=id;ui.editBefore=snapCards(r);ui.editFresh=false;ui.caret=(opts&&opts.caret)||'end';if(card(id).sp===writeSp(r))ui.resumeId=id;render();}
 /* 過去のスピーチを修正しているか */
-function isFixing(){const c=ui.edit&&card(ui.edit);return !!(c&&c.sp!==writeSp());}
+function isFixing(){const c=ui.edit&&card(ui.edit);return !!(c&&!isWritable(c.sp));}
 /* 現在のスピーチの記入に戻る：直前に書いていたカード、なければその列のいちばん下のカード */
 function resumeCurrent(){
   const r=R();const st=lastSt;let id=ui.resumeId;const c=id&&card(id);
@@ -911,7 +966,7 @@ function editVertical(dir,repeat){
   const ta=grid.querySelector('#ed-'+c.id);const empty=!(ta?ta.value:c.text).trim();
   const nb=cardVert(c.id,dir);
   if(nb){commitEdit({silent:true});if(card(nb))startEdit(nb,{caret:dir>0?'start':'end'});else render();return;}
-  if(dir>0){if(empty)commitEdit();else if(!repeat){if(c.sp!==writeSp())return toast('過去のスピーチにはカードを追加できません（修正のみ）');commitEdit({then:'sibling'});}}
+  if(dir>0){if(empty)commitEdit();else if(!repeat){if(!isWritable(c.sp))return toast('過去のスピーチにはカードを追加できません（修正のみ）');commitEdit({then:'sibling'});}}
 }
 function commitEdit(opts){
   opts=opts||{};
@@ -949,15 +1004,6 @@ function indent(dir){
     c.order=sibs[0]?(p.order+sibs[0].order)/2:p.order+1024;
   }
   render();
-}
-function replyTo(id){
-  const r=R();const c=card(id);if(!c)return;
-  const ws=writeSp(r);const sb=spBy(r);const ci=sb[c.sp].i;const cur=sb[ws].i;let target=null;
-  if(cur>ci)target=ws;
-  else return toast(`反論できるのは、現在のスピーチ（${sb[ws].short}）より前に出た論点です`);
-  if(!canTarget(target,id))return toast('質疑のメモには反駁できません。質疑で出た点に答えるときは、元の論点を選んでください');
-  if(ui.edit)commitEdit({silent:true});
-  createCard({sp:target,parent:id});
 }
 function subOf(id){const c=card(id);if(!c)return;if(ui.edit)commitEdit({silent:true});createCard({sp:c.sp,parent:id});}
 function delCard(id,beforeSnap){
@@ -1049,7 +1095,7 @@ function retargetEdit(dk){
   let ex=r.cards.find(x=>x.parent===nt&&x.sp===sp);
   // 上下の移動では、移った行（論点の流れ）にこのスピーチのカードがすでにあればそれを開く（同じ流れに反駁を枝分かれさせない）
   if(!ex&&(dk==='up'||dk==='down')){const rid=rowCardIn(sp,nt);if(rid&&rid!==c.id)ex=card(rid);}
-  if(!ex&&sp!==writeSp(r))return toast('過去のスピーチにはカードを追加できません（修正のみ）');
+  if(!ex&&!isWritable(sp,r))return toast('過去のスピーチにはカードを追加できません（修正のみ）');
   commitEdit({silent:true});
   if(ex)startEdit(ex.id,{caret:'end'});else createCard({sp,parent:nt});
   // 反駁先の論点と書いているカードの両方が丸ごと見えるように
@@ -1076,9 +1122,9 @@ function suggestTarget(spKey){
   return un?un[0]:(cands[0]?cands[0][0]:null);
 }
 /* ；／＋ と列見出しの＋：立論・質疑では新しい論点、反駁では既出の論点への反駁 */
-function addPoint(spKey){
+function addPoint(spKey,mode){
   const r=R();const s=r.speeches.find(x=>x.key===spKey);if(!s)return;
-  if(s.type!=='reb')return createCard({sp:spKey,parent:null});
+  if(!allowsReb(r,spKey)||mode==='new')return createCard({sp:spKey,parent:null});
   if(ui.edit)commitEdit({silent:true});
   const sb=spBy(r);const sel=ui.sel&&card(ui.sel);
   if(sel&&sb[sel.sp].i<sb[spKey].i&&canTarget(spKey,sel.id)){createCard({sp:spKey,parent:sel.id});if(ui.edit)reveal([sel.id,ui.edit]);return;}
@@ -1197,16 +1243,17 @@ function doAct(act,ds,cid){
     case 'setcur':return setCur(ds.sp);
     case 'addroot':return addPoint(ds.sp);
     case 'goto':ui.sel=ds.id;applySelection();return ensureVisible(ds.id);
-    case 'reply':return replyTo(cid);
     case 'sub':return subOf(cid);
     case 'edit':return startEdit(cid);
     case 'link':return startMode('link',cid);
     case 'reparent':return startMode('parent',cid);
     case 'star':return toggleFlag(cid,'star');
-    case 'waive':return toggleFlag(cid,'waive');
     case 'del':return delCard(cid);
     case 'lateoff':{const c=card(cid);if(!c)return;const was=!!c.lateOff;mutate(()=>{c.lateOff=!was;});toast(was?'レイトの判定に戻しました':'レイトの判定を取り消しました（Ctrl+Z で元に戻す）');return;}
-    case 'unlink':return mutate(()=>{const c=card(cid);if(c)c.links=c.links.filter(l=>l!==ds.t);});
+    case 'linklateoff':{const c=card(cid);if(!c)return;const t=ds.t;const on=(c.linkLateOff||[]).includes(t);
+      mutate(()=>{c.linkLateOff=on?(c.linkLateOff||[]).filter(x=>x!==t):[...(c.linkLateOff||[]),t];});
+      toast(on?'クロスアプライのレイトの判定に戻しました':'クロスアプライのレイトの判定を取り消しました（Ctrl+Z で元に戻す）');return;}
+    case 'unlink':return mutate(()=>{const c=card(cid);if(c){c.links=c.links.filter(l=>l!==ds.t);if(c.linkLateOff)c.linkLateOff=c.linkLateOff.filter(l=>l!==ds.t);}});
   }
 }
 
@@ -1279,9 +1326,9 @@ document.addEventListener('keydown',e=>{
   const sel=ui.sel;
   if(mod)return;
   // ；／＋（JIS では同じキー、テンキーの＋も可）：現在のスピーチに新しい論点
-  if(k===';'||k==='+'||e.code==='NumpadAdd'){e.preventDefault();addPoint(writeSp());return;}
+  if(k===';'||k==='+'||e.code==='NumpadAdd'){e.preventDefault();addPoint(writeSp(),k===';'?'new':null);return;}
   if(ui.mode==='replypick'&&k==='Enter'){e.preventDefault();if(ui.sel)completeMode(ui.sel);return;}
-  if(k==='Escape'){if(ui.mode)cancelMode();else if(ui.sel&&card(ui.sel)&&card(ui.sel).sp!==writeSp())resumeCurrent();else if(ui.sel){ui.sel=null;applySelection();}return;}
+  if(k==='Escape'){if(ui.mode)cancelMode();else if(ui.sel&&card(ui.sel)&&!isWritable(card(ui.sel).sp))resumeCurrent();else if(ui.sel){ui.sel=null;applySelection();}return;}
   if(k.startsWith('Arrow')){
     e.preventDefault();
     // Alt+矢印：カード自体を動かす（↑↓並べ替え・←→隣の列へ）
@@ -1305,12 +1352,10 @@ document.addEventListener('keydown',e=>{
   if(/^[1-9]$/.test(k)){const r=R();const s=r.speeches[+k-1];if(s)setCur(s.key);return;}
   if(!sel)return;
   if(k==='Enter'||k==='F2'){e.preventDefault();startEdit(sel);return;}
-  if(lk==='r'){e.preventDefault();replyTo(sel);return;}
   if(lk==='s'){e.preventDefault();subOf(sel);return;}
   if(lk==='l'){startMode('link',sel);return;}
   if(lk==='p'){startMode('parent',sel);return;}
   if(k==='*'||lk==='q'){toggleFlag(sel,'star');return;}
-  if(lk==='x'){toggleFlag(sel,'waive');return;}
   if(k==='Delete'&&e.shiftKey){e.preventDefault();delCard(sel);return;}
   if(k==='Delete'||k==='Backspace'){e.preventDefault();toast('カードの削除は Shift+Delete です（Mac は Shift+fn+delete）');return;}
 });
@@ -1539,10 +1584,10 @@ function toMarkdown(r){
   out.push('','肯定側：'+(r.aff||'—')+' ／ 否定側：'+(r.neg||'—')+(r.date?' ／ '+r.date:''));
   out.push('','スピーチ順：'+r.speeches.map(s=>s.short).join(' → '));
   const line=(c,d)=>{
-    const s=sb[c.sp];const flags=[c.star?'★':'',st.late.has(c.id)?'【レイト】':st.lateOff.has(c.id)?'【レイト取消】':'',st.drops.has(c.id)?'【未反論】':'',c.waive?'【放棄】':''].join('');
+    const s=sb[c.sp];const flags=[c.star?'★':'',st.late.has(c.id)?'【レイト】':st.lateOff.has(c.id)?'【レイト取消】':'',st.drops.has(c.id)?'【未反論】':'',''].join('');
     const p=c.parent?st.byId.get(c.parent):null;
     const tgt=p&&p.sp!==c.sp?`（→ ${st.tags.get(p.id)}）`:'';
-    const lk=(c.links||[]).filter(l=>st.byId.has(l)).map(l=>st.tags.get(l));
+    const lk=(c.links||[]).filter(l=>st.byId.has(l)).map(l=>st.tags.get(l)+(st.lateLinks.has(c.id+'>'+l)?'【レイト】':st.lateLinksOff.has(c.id+'>'+l)?'【レイト取消】':''));
     const txt=c.text.replace(/\n/g,' / ');
     out.push('  '.repeat(d)+`- [${s.short}] ${st.tags.get(c.id)} ${st.kinds.get(c.id)}${tgt}${flags}：${txt}${lk.length?`（⇢ ${lk.join('、')} にも適用）`:''}`);
     for(const k of st.kids.get(c.id)||[])line(k,d+1);
@@ -1613,14 +1658,40 @@ function openHelp(){
   const C=mac?'⌘':'Ctrl';
   const k=(...ks)=>ks.map(x=>`<kbd>${x}</kbd>`).join('<span class="kplus">＋</span>');
   const row=(keys,desc)=>`<div class="krow"><div class="kkeys">${keys}</div><div class="kdesc">${desc}</div></div>`;
-  const group=(title,rows,note)=>`<section class="kgroup"><h3>${title}</h3>${rows.join('')}${note?`<p class="note">${note}</p>`:''}</section>`;
+  const group=(title,rows,note,lead)=>`<section class="kgroup"><h3>${title}</h3>${lead?`<p class="hp klead">${lead}</p>`:''}${rows.join('')}${note?`<p class="note">${note}</p>`:''}</section>`;
+  // 迷ったら Shift＋矢印：場面ごとの働き（説明の中心）
+  const shiftArrow=`<section class="kgroup sa-hero">
+      <div class="sa-head">
+        <div class="sa-keys" aria-hidden="true"><kbd class="big wide">Shift</kbd><span class="kplus">＋</span>
+          <span class="arrows2"><kbd class="big">↑</kbd><kbd class="big">↓</kbd></span></div>
+        <div><h3>迷ったら Shift＋↑↓</h3><p class="hp">書き始め・次のカード・反駁先の変更・移動が、このキーだけでできます。空のまま通り過ぎたカードは自動で消えます。</p></div>
+      </div>
+      <table class="satable"><thead><tr><th>いまの状態</th><th>Shift＋↓（↑は逆向き）</th></tr></thead><tbody>
+        <tr><th>何も書いていない</th><td>現在のスピーチで書き始める（立論は新しい論点、反駁と2立は一番上の論点への反駁）</td></tr>
+        <tr><th>論点を書いている</th><td>下のカードへ移る。いちばん下なら次の論点を追加</td></tr>
+        <tr><th>反駁を書いている</th><td>反駁先を、下の行の論点に変える（書いた反駁は残り、空の反駁は消える）</td></tr>
+        <tr><th>カードを選んでいる</th><td>下のカードを選ぶ。いちばん下なら追加</td></tr>
+      </tbody></table>
+    </section>`;
+  const ui1=t=>`<span class="uibtn">${t}</span>`;
   const tabs=[
    ['start','はじめに',`
+    ${shiftArrow}
+    <section class="kgroup"><h3>試合の流れ</h3>
+      <ol class="steps">
+        <li><b>試合を作る</b>：画面上部の ${ui1('＋ 新しい試合')} ボタンをクリック →「ゼミ形式」→「作成する」。</li>
+        <li><b>スピーチを進める</b>：画面上部の「現在のスピーチ」の左右にある ${ui1('◀')} ${ui1('▶')} ボタンをクリック（キーなら ${k('[')} ${k(']')}）。タイマーは ${ui1('開始')} ボタンか ${k('Space')}。</li>
+        <li><b>立論を書く</b>：${k('Shift','↓')} で書き始め、続けて ${k('Shift','↓')} で次の論点へ。現状分析は ${k('Shift','G')}。質疑の時間中も、質問されている立論に書き足せます。</li>
+        <li><b>反駁を書く</b>：${k('Shift','↓')} で一番上の論点への反駁が始まります。別の論点に反駁したいときは ${k('Shift','↑↓')} で反駁先を上下に変えます。</li>
+        <li><b>2立（第二立論）</b>：${k('Shift','↓')} で相手への反駁、${k('；')} で新しい論点。同じ側の1立の列にも論点を追加・編集できます（列見出しに「追加可」と出ます）。</li>
+        <li><b>あとで直す</b>：カードをクリックすると書き直せます。${k('Esc')} で現在のスピーチに戻ります。</li>
+        <li><b>残す</b>：${ui1('表示')} ボタン →「JSON（バックアップ）を保存」。</li>
+      </ol>
+    </section>
     <section class="kgroup"><h3>画面の見方</h3>
       <ul class="hlist">
-        <li>列はスピーチ（左から時間順）、横の帯は1つの論点です。</li>
-        <li>反論は反論先と同じ高さに置かれ、線でつながります。</li>
-        <li>上の行の「現在のスピーチ」が、いま書き込む列です。列見出しに「現在」と出ます。</li>
+        <li>列はスピーチ（左から時間順）、横の帯は1つの論点です。反論は反論先と同じ高さに置かれ、線でつながります。</li>
+        <li>列見出しに「現在」と出ている列が、いま書き込む列です。</li>
       </ul>
       <div class="legend2">
         <span><span class="sb aff">肯</span>肯定側（四角・青）</span>
@@ -1628,56 +1699,47 @@ function openHelp(){
         <span><svg width="30" height="10" aria-hidden="true"><path d="M1 5 H24" stroke="currentColor" stroke-width="1.6"/><path d="M23 1 L29 5 L23 9 z" fill="currentColor"/></svg>反論・延長</span>
         <span><svg width="30" height="10" aria-hidden="true"><path d="M1 5 H28" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4"/></svg>クロスアプライ</span>
       </div>
-    </section>
-    <section class="kgroup"><h3>試合の流れ</h3>
-      <ol class="steps">
-        <li><b>試合を作る</b>：上の欄の「＋ 新しい試合」→「ゼミ形式」→「作成する」。</li>
-        <li><b>スピーチを進める</b>：${k('[')} ${k(']')} か ◀ ▶ で「現在のスピーチ」を切り替え、${k('Space')} でタイマー。</li>
-        <li><b>立論を書く</b>：${k('＋')} か ${k('；')} で論点を追加。${k('Shift','G')} で現状分析。質疑の時間中も、質問されている立論に書き足せます。</li>
-        <li><b>反駁を書く</b>：${k('＋')} で一番上の論点への反駁が始まり、${k('Shift','矢印')} で反駁先を変えます。</li>
-        <li><b>あとで直す</b>：カードをクリックすると書き直せます。${k('Esc')} で現在のスピーチに戻ります。</li>
-        <li><b>残す</b>：「表示」→「JSON（バックアップ）を保存」。</li>
-      </ol>
     </section>`],
    ['keys','キー操作',`
-    ${group('書き始める（何も書いていないとき）',[
-      row(`${k('＋')} / ${k('；')} / ${k('Shift','矢印')}`,'現在のスピーチで書き始める。立論では新しい論点、反駁では一番上の論点への反駁'),
+    ${shiftArrow}
+    ${group('ほかの書き始め方',[
+      row(`${k('＋')} / ${k('；')}`,'Shift＋↓ と同じく、現在のスピーチで書き始める'),
       row(k('Shift','G'),'現状分析を追加（立論のみ。全論点より上に置かれる）'),
+      row(`${k('；')}（2立のとき）`,'新しい論点を書き始める。2立では '+k('Shift','↓')+' と '+k('＋')+' は反駁になる'),
     ])}
-    ${group('書いている途中',[
-      row(k('Enter'),'改行'),
-      row(k('Esc'),'確定する（空のカードは消える）'),
-      row(k(C,'Enter'),'確定して、同じ階層に次のカード'),
-      row(`${k('Tab')} / ${k('Shift','Tab')}`,'下位論点にする／一つ上の階層に戻す'),
-      row(k('Shift','↑↓←→'),'反駁を書いているとき：反駁先の論点を矢印の方向へ変える（空のまま通り過ぎた反駁は消える）<br>論点を書いているとき：上下のカードへ移る（いちばん下の ↓ は追加）'),
-      row(k('Shift','Delete'),'書いているカードを消す（下位・反論ごと）'),
-    ],'日本語の変換中は、どのキーも確定や移動に使われません。')}
-    ${group('カードを選んでいるとき',[
-      row(k('R'),'このカードに反論する（現在のスピーチの列に入る）'),
+    ${group('Esc のあとに使うキー（L・S など1文字のキー）',[
+      row(k('Esc'),'いったん書き終える。カードは選んだまま残り、下のキーが使えるようになる'),
+      row(`${k('Enter')} / クリック`,'書くのに戻る（そのカードの続きから）。'+k('Shift','↓')+' なら下のカードへ'),
       row(k('S'),'下位論点を追加'),
-      row(`クリック / ${k('Enter')} / ${k('F2')}`,'書き直す'),
-      row(k('L'),'クロスアプライ（別の論点にも当てはめる）'),
+      row(k('L'),'クロスアプライ（別の論点にも当てはめる。当てはめ先にも答えたとみなす）。L のあと当てはめ先のカードをクリック'),
       row(k('P'),'反論先を付け替える'),
       row(`${k('*')} / ${k('Q')}`,'重要マーク'),
-      row(k('X'),'放棄・譲歩として薄く表示'),
-      row(k('Shift','Delete'),'削除（下位・反論ごと）'),
+    ],'キーの代わりに、カードにマウスを乗せると出るボタンでも同じことができます。','書いている途中に押すと普通の文字として入力されるので、先に '+k('Esc')+' を押します。<br>例：クロスアプライは '+k('Esc')+' → '+k('L')+' → 当てはめたい論点のカードをクリック。')}
+    ${group('試合・表示',[
+      row(`${ui1('◀')} ${ui1('▶')} ボタンをクリック / ${k('[')} ${k(']')}`,'現在のスピーチを前・次へ（画面上部「現在のスピーチ」の左右）。数字キー '+k('1')+'〜'+k('9')+' で直接選ぶことも可'),
+      row(`${ui1('開始')} ボタン / ${k('Space')}`,'スピーチのタイマーを開始・停止'),
+      row(`${ui1('未反論 ○件 ▸')} ボタン / ${k('D')}`,'次の未反論カードへ'),
+      row(`${ui1('−')} ${ui1('＋')} ボタン / ${k(C)}＋ホイール`,'拡大・縮小（100〜250%）'),
+      row('何もない所をドラッグ','表示を上下左右に動かす（ホイールで上下、Shift＋ホイールで左右）'),
+      row(`${k(C,'Z')} / ${k(C,'Shift','Z')}`,'元に戻す／やり直す'),
+      row(k('F'),'論点フォーカス（選んだ論点の帯だけ強調）'),
     ])}
-    ${group('移動・並べ替え',[
-      row(k('Shift','↑↓'),'同じ列の上下へ（いちばん下の ↓ は追加）。矢印だけなら移動のみ'),
-      row(k('Shift','←→'),'反論先へ／このカードへの反論へ'),
+    <details class="kmore"><summary>その他の操作（あまり使わないもの）</summary>
+    ${group('書いている途中',[
+      row(k('Esc'),'過去のスピーチのカードを直していたときは、書き終えて現在のスピーチの記入に戻る'),
+      row(k('Enter'),'カードの中で改行'),
+      row(k(C,'Enter'),'確定して、同じ階層に次のカード（同じ論点への2つ目の反駁など）'),
+      row(`${k('Tab')} / ${k('Shift','Tab')}`,'下位論点にする／一つ上の階層に戻す'),
+    ],'日本語の変換中は、どのキーも確定や移動に使われません。')}
+    ${group('消す・動かす',[
+      row(k('Shift','Delete'),'カードを消す（下位・反論ごと。'+k(C,'Z')+' で戻せる）'),
+      row(k('Shift','←→'),'反駁を書いているとき：反駁先を同じ論点の流れの中（同じ行の新しい議論・古い議論）で変える<br>それ以外：線でつながった隣の列のカードへ移る・選ぶ'),
       row(k('Alt','↑↓'),'同じ階層の中で並べ替え'),
       row(k('Alt','←→'),'隣のスピーチの列へ移す'),
+      row('矢印だけ','書いている途中は文中のカーソル移動、選んでいるときは移動のみ（追加しない）'),
+      row(k('Esc'),'選択の解除'),
     ])}
-    ${group('試合・表示',[
-      row(`${k('[')} ${k(']')} / ${k('1')}〜${k('9')}`,'現在のスピーチを切り替え'),
-      row(k('Space'),'スピーチのタイマーを開始・停止'),
-      row(k('D'),'次の未反論カードへ'),
-      row(k('F'),'論点フォーカス（選んだ論点の帯だけ強調）'),
-      row(`${k(C,'Z')} / ${k(C,'Shift','Z')}`,'元に戻す／やり直す'),
-      row(k('Esc'),'選択の解除（過去のスピーチを選んでいるときは現在のスピーチに戻る）'),
-      row(`${k(C)}＋ホイール、ピンチ`,'拡大・縮小（100〜250%）。「− ＋」ボタンでも可'),
-      row('何もない所をドラッグ','表示を上下左右に動かす。ホイールで上下、Shift＋ホイールで左右'),
-    ])}`],
+    </details>`],
    ['rules','番号・判定',`
     <section class="kgroup"><h3>番号の読み方</h3>
       <ul class="hlist">
@@ -1696,9 +1758,9 @@ function openHelp(){
     </section>
     <section class="kgroup"><h3>未反論とレイト</h3>
       <div class="rulecard"><span class="drop">! 未反論</span>
-        <p>相手側の後のスピーチ（質疑を除く）が始まったのに、相手がまだ答えていないカード。親の論点や下位論点への返答も「答えた」とみなします。</p></div>
+        <p>相手側の後のスピーチ（質疑を除く）が始まったのに、相手がまだ答えていないカード。親の論点や下位論点への返答や、クロスアプライも「答えた」とみなします。</p></div>
       <div class="rulecard"><span class="late">レイト</span>
-        <p>答える機会のあった反駁で答えず、後の反駁で初めて答えた反論・立て直し。印は遅れたカードだけに付き、本文に薄い取り消し線が入ります。審査員が認めなかった場合は、カードをクリックして印の「× 取り消す」を押します。</p></div>
+        <p>答える機会のあった反駁で答えず、後の反駁で初めて答えた反論・立て直し。印は遅れたカードだけに付き、本文に薄い取り消し線が入ります。審査員が認めなかった場合は、カードをクリックして印の「× 取り消す」を押します。遅れて当てはめたクロスアプライは、「⇢ 肯2 レイト」のように当てはめの印にだけ付き、答えには数えません。こちらも、カードをクリックして印の横の「× 取り消す」で取り消せます。</p></div>
     </section>
     <section class="kgroup"><h3>質疑</h3>
       <p class="hp">質疑は順番とタイマーには入りますが、ふだんはメモしません。その間は質問されている立論に書き足せます。質疑そのものをメモしたい試合は、「表示」か試合形式の「質疑のメモ」で「メモする」にします。</p>
